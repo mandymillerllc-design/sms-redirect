@@ -1,11 +1,23 @@
 <!DOCTYPE html>
-  <html>
-  <head>
-      <meta http-equiv="refresh" content="0; url=sms:+12394040821?body=Hi%20Mandy%2C%20I%27m%20interested%20in%20taking%20Tito%20the%20Turtle%20home%20from%20Marina%20Joe%27s%20%28%24375%29.%20Can%20you%20give%20me%20a%20call%3F%20In%20the%20meantime%2C%20I%27ll%20check%20out%20your%20other%20work%20at%20https%3A%2F%2Fwww.CarpeAmorem.com.">
-      <title>Redirecting...</title>
-  </head>
-  <body>
-      <p>Opening your messaging app... If it does not open, <a href="sms:+12394040821?body=Hi%20Mandy%2C%20I%27m%20interested%20in%20taking%20Tito%20the%20Turtle%20home%20from%20Marina%20Joe%27s%20%28%24375%29.%20Can%20you%20give%20me%20a%20call%3F%20In%20the%20meantime%2C%20I%27ll%20check%20out%20your%20other%20work%20at%20https%3A%2F%2Fwww.CarpeAmorem.com.">click here</a>.</p>
-  </body>
-  </html>
-  
+<html>
+<head>
+  <title>Redirecting...</title>
+  <script>
+    var params = new URLSearchParams(window.location.search);
+    var phone = params.get('to') || '+12394040821';
+    var bodyText = params.get('body');
+    if (bodyText === null) {
+      bodyText = "Hi Mandy, I'm interested in taking Tito the Turtle home from Marina Joe's ($375). Can you give me a call? In the meantime, I'll check out your other work at https://www.CarpeAmorem.com.";
+    }
+    var smsLink = 'sms:' + phone + '?body=' + encodeURIComponent(bodyText);
+    document.addEventListener('DOMContentLoaded', function() {
+      var link = document.getElementById('smsLink');
+      link.href = smsLink;
+      window.location.href = smsLink;
+    });
+  </script>
+</head>
+<body>
+  <p>Opening your messaging app... If it does not open, <a id="smsLink" href="#">click here</a>.</p>
+</body>
+</html>
