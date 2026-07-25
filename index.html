@@ -1,23 +1,38 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Redirecting...</title>
-  <script>
-    var params = new URLSearchParams(window.location.search);
-    var phone = params.get('to') || '+12394040821';
-    var bodyText = params.get('body');
-    if (bodyText === null) {
-      bodyText = "Hi Mandy, I'm interested in taking Tito the Turtle home from Marina Joe's ($375). Can you give me a call? In the meantime, I'll check out your other work at https://www.CarpeAmorem.com.";
-    }
-    var smsLink = 'sms:' + phone + '?body=' + encodeURIComponent(bodyText);
-    document.addEventListener('DOMContentLoaded', function() {
-      var link = document.getElementById('smsLink');
-      link.href = smsLink;
-      window.location.href = smsLink;
-    });
-  </script>
+<title>Redirecting...</title>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Y87TH3WR1N"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-Y87TH3WR1N');
+
+var params = new URLSearchParams(window.location.search);
+var phone = params.get('to') || '+12394040821';
+var bodyText = params.get('body');
+if (bodyText === null) {
+  bodyText = "Hi Mandy, I'm interested in taking Tito the Turtle home from Marina Joe's ($375). Can you give me a call? In the meantime, I'll check out your other work at https://www.CarpeAmorem.com.";
+}
+var smsLink = 'sms:' + phone + '?body=' + encodeURIComponent(bodyText);
+
+document.addEventListener('DOMContentLoaded', function() {
+  var link = document.getElementById('smsLink');
+  link.href = smsLink;
+  gtag('event', 'sms_redirect', {
+    'event_category': 'engagement',
+    'utm_source': params.get('utm_source') || 'none',
+    'utm_medium': params.get('utm_medium') || 'none',
+    'utm_campaign': params.get('utm_campaign') || 'none'
+  });
+  setTimeout(function() {
+    window.location.href = smsLink;
+  }, 400);
+});
+</script>
 </head>
 <body>
-  <p>Opening your messaging app... If it does not open, <a id="smsLink" href="#">click here</a>.</p>
+<p>Opening your messaging app... If it does not open, <a id="smsLink" href="#">click here</a>.</p>
 </body>
 </html>
