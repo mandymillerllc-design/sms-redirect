@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <title>SMS Link Builder</title>
 <style>
-body { font-family: -apple-system, Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+body { font-family: -apple-system, Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
 label { display: block; margin-top: 16px; font-weight: bold; }
 input, textarea { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 14px; }
 textarea { height: 100px; }
@@ -13,6 +13,13 @@ button { margin-top: 16px; padding: 10px 20px; font-size: 14px; cursor: pointer;
 .copyBtn { margin-top: 8px; margin-bottom: 24px; display: none; }
 h2 { margin-top: 32px; border-top: 2px solid #ddd; padding-top: 16px; }
 .note { color: #555; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #ddd; vertical-align: top; }
+th { background: #f7f7f7; }
+.smallBtn { margin-top: 0; padding: 4px 8px; font-size: 12px; }
+.urlCell { word-break: break-all; max-width: 260px; }
+.historyNote { color: #555; font-size: 13px; margin-top: 4px; }
+#clearHistoryBtn { background: #fff0f0; }
 </style>
 </head>
 <body>
@@ -40,48 +47,142 @@ h2 { margin-top: 32px; border-top: 2px solid #ddd; padding-top: 16px; }
 <div class="resultBox" id="directResult"></div>
 <button class="copyBtn" id="directCopyBtn">Copy Direct URL</button>
 
+<h2>Link History</h2>
+<p class="historyNote">This history is saved only in this browser on this device (using local storage), so it won't show up on other computers or if you clear your browser data. It's a convenient backup, not a permanent record.</p>
+<button id="clearHistoryBtn" class="smallBtn">Clear History</button>
+<table id="historyTable">
+<thead>
+<tr><th>Date</th><th>Campaign</th><th>Phone</th><th>Bitly-ready URL</th><th>Direct URL</th></tr>
+</thead>
+<tbody id="historyBody"></tbody>
+</table>
+<p class="note" id="historyEmptyNote">No links generated yet on this device.</p>
+
 <script>
 var baseUrl = window.location.origin + window.location.pathname.replace('builder.html', '');
+var HISTORY_KEY = 'smsLinkHistory';
 
 function slugify(text) {
-  var slug = text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  return slug || 'general';
+var slug = text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+return slug || 'general';
+}
+
+function loadHistory() {
+try {
+var raw = localStorage.getItem(HISTORY_KEY);
+return raw ? JSON.parse(raw) : [];
+} catch (e) {
+return [];
+}
+}
+
+function saveHistory(list) {
+try {
+localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+} catch (e) {}
+}
+
+function renderHistory() {
+var list = loadHistory();
+var body = document.getElementById('historyBody');
+var emptyNote = document.getElementById('historyEmptyNote');
+body.innerHTML = '';
+if (list.length === 0) {
+emptyNote.style.display = 'block';
+return;
+}
+emptyNote.style.display = 'none';
+list.slice().reverse().forEach(function(entry) {
+var tr = document.createElement('tr');
+
+var dateTd = document.createElement('td');
+dateTd.textContent = new Date(entry.timestamp).toLocaleString();
+tr.appendChild(dateTd);
+
+var campaignTd = document.createElement('td');
+campaignTd.textContent = entry.campaign;
+tr.appendChild(campaignTd);
+
+var phoneTd = document.createElement('td');
+phoneTd.textContent = entry.phone;
+tr.appendChild(phoneTd);
+
+var bitlyTd = document.createElement('td');
+bitlyTd.className = 'urlCell';
+bitlyTd.textContent = entry.bitlyUrl;
+tr.appendChild(bitlyTd);
+
+var directTd = document.createElement('td');
+directTd.className = 'urlCell';
+directTd.textContent = entry.directUrl;
+tr.appendChild(directTd);
+
+body.appendChild(tr);
+});
+}
+
+function addHistoryEntry(entry) {
+var list = loadHistory();
+list.push(entry);
+if (list.length > 200) {
+list = list.slice(list.length - 200);
+}
+saveHistory(list);
+renderHistory();
 }
 
 document.getElementById('generateBtn').addEventListener('click', function() {
-  var phone = document.getElementById('phone').value.trim();
-  var message = document.getElementById('message').value.trim();
-  var campaign = slugify(document.getElementById('campaign').value.trim());
+var phone = document.getElementById('phone').value.trim();
+var message = document.getElementById('message').value.trim();
+var campaign = slugify(document.getElementById('campaign').value.trim());
 
-  var core = '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(message);
+var core = '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(message);
 
-  var bitlyUrl = baseUrl + core + '&utm_source=bitly&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
-  var directUrl = baseUrl + core + '&utm_source=qr_direct&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
+var bitlyUrl = baseUrl + core + '&utm_source=bitly&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
+var directUrl = baseUrl + core + '&utm_source=qr_direct&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
 
-  var bitlyDiv = document.getElementById('bitlyResult');
-  bitlyDiv.textContent = bitlyUrl;
-  bitlyDiv.style.display = 'block';
-  document.getElementById('bitlyCopyBtn').style.display = 'inline-block';
+var bitlyDiv = document.getElementById('bitlyResult');
+bitlyDiv.textContent = bitlyUrl;
+bitlyDiv.style.display = 'block';
+document.getElementById('bitlyCopyBtn').style.display = 'inline-block';
 
-  var directDiv = document.getElementById('directResult');
-  directDiv.textContent = directUrl;
-  directDiv.style.display = 'block';
-  document.getElementById('directCopyBtn').style.display = 'inline-block';
+var directDiv = document.getElementById('directResult');
+directDiv.textContent = directUrl;
+directDiv.style.display = 'block';
+document.getElementById('directCopyBtn').style.display = 'inline-block';
+
+addHistoryEntry({
+timestamp: Date.now(),
+phone: phone,
+message: message,
+campaign: campaign,
+bitlyUrl: bitlyUrl,
+directUrl: directUrl
+});
+});
+
+document.getElementById('clearHistoryBtn').addEventListener('click', function() {
+if (confirm('Clear all saved link history on this device? This cannot be undone.')) {
+saveHistory([]);
+renderHistory();
+}
 });
 
 function wireCopyButton(btnId, resultId) {
-  document.getElementById(btnId).addEventListener('click', function() {
-    var text = document.getElementById(resultId).textContent;
-    navigator.clipboard.writeText(text).then(function() {
-      var btn = document.getElementById(btnId);
-      var original = btn.textContent;
-      btn.textContent = 'Copied!';
-      setTimeout(function() { btn.textContent = original; }, 1500);
-    });
-  });
+document.getElementById(btnId).addEventListener('click', function() {
+var text = document.getElementById(resultId).textContent;
+navigator.clipboard.writeText(text).then(function() {
+var btn = document.getElementById(btnId);
+var original = btn.textContent;
+btn.textContent = 'Copied!';
+setTimeout(function() { btn.textContent = original; }, 1500);
+});
+});
 }
 wireCopyButton('bitlyCopyBtn', 'bitlyResult');
 wireCopyButton('directCopyBtn', 'directResult');
+
+renderHistory();
 </script>
 </body>
 </html>
