@@ -1,53 +1,87 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <title>SMS Link Builder</title>
-  <style>
-    body { font-family: -apple-system, Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
-    label { display: block; margin-top: 16px; font-weight: bold; }
-    input, textarea { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 14px; }
-    textarea { height: 100px; }
-    button { margin-top: 16px; padding: 10px 20px; font-size: 14px; cursor: pointer; }
-    #result { margin-top: 20px; padding: 12px; background: #f0f0f0; word-break: break-all; display: none; }
-    #copyBtn { margin-top: 8px; display: none; }
-  </style>
+<meta charset="UTF-8">
+<title>SMS Link Builder</title>
+<style>
+body { font-family: -apple-system, Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+label { display: block; margin-top: 16px; font-weight: bold; }
+input, textarea { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 14px; }
+textarea { height: 100px; }
+button { margin-top: 16px; padding: 10px 20px; font-size: 14px; cursor: pointer; }
+.resultBox { margin-top: 12px; padding: 12px; background: #f0f0f0; word-break: break-all; display: none; }
+.copyBtn { margin-top: 8px; margin-bottom: 24px; display: none; }
+h2 { margin-top: 32px; border-top: 2px solid #ddd; padding-top: 16px; }
+.note { color: #555; font-size: 13px; }
+</style>
 </head>
 <body>
-  <h1>SMS Redirect Link Builder</h1>
-  <p>Fill in the phone number and message below, then click Generate. Copy the resulting URL and paste it into Bitly as the destination URL to create your short link and QR code.</p>
+<h1>SMS Redirect Link Builder</h1>
+<p>Fill in the details below, then click Generate. You'll get two versions of the link: one to paste into Bitly, and one you can use directly in a QR code (e.g. Xtool Studio) that skips Bitly but is still tracked in Google Analytics.</p>
 
-  <label for="phone">Phone number (with country code, e.g. +12394040821)</label>
-  <input type="text" id="phone" placeholder="+12394040821">
+<label for="phone">Phone number (with country code, e.g. +12394040821)</label>
+<input type="text" id="phone" placeholder="+12394040821">
 
-  <label for="message">Message</label>
-  <textarea id="message" placeholder="Hi [Name], I'm interested in..."></textarea>
+<label for="message">Message</label>
+<textarea id="message" placeholder="Hi [Name], I'm interested in..."></textarea>
 
-  <button id="generateBtn">Generate URL</button>
+<label for="campaign">Listing / Campaign name (for tracking, e.g. tito-turtle)</label>
+<input type="text" id="campaign" placeholder="tito-turtle">
 
-  <div id="result"></div>
-  <button id="copyBtn">Copy URL</button>
+<button id="generateBtn">Generate URLs</button>
 
-  <script>
-    var baseUrl = window.location.origin + window.location.pathname.replace('builder.html', '');
-    document.getElementById('generateBtn').addEventListener('click', function() {
-      var phone = document.getElementById('phone').value.trim();
-      var message = document.getElementById('message').value.trim();
-      var url = baseUrl + '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(message);
-      var resultDiv = document.getElementById('result');
-      resultDiv.textContent = url;
-      resultDiv.style.display = 'block';
-      document.getElementById('copyBtn').style.display = 'inline-block';
+<h2>Option A: Paste into Bitly</h2>
+<p class="note">Use this URL as the destination in Bitly. Bitly will shorten it and track clicks/scans; GA4 will also log the pageview after the redirect.</p>
+<div class="resultBox" id="bitlyResult"></div>
+<button class="copyBtn" id="bitlyCopyBtn">Copy Bitly URL</button>
+
+<h2>Option B: Direct QR code (skip Bitly)</h2>
+<p class="note">Use this URL directly in a QR code tool like Xtool Studio. There's no Bitly shortening or click count, but GA4 will still log the pageview and campaign info.</p>
+<div class="resultBox" id="directResult"></div>
+<button class="copyBtn" id="directCopyBtn">Copy Direct URL</button>
+
+<script>
+var baseUrl = window.location.origin + window.location.pathname.replace('builder.html', '');
+
+function slugify(text) {
+  var slug = text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return slug || 'general';
+}
+
+document.getElementById('generateBtn').addEventListener('click', function() {
+  var phone = document.getElementById('phone').value.trim();
+  var message = document.getElementById('message').value.trim();
+  var campaign = slugify(document.getElementById('campaign').value.trim());
+
+  var core = '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(message);
+
+  var bitlyUrl = baseUrl + core + '&utm_source=bitly&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
+  var directUrl = baseUrl + core + '&utm_source=qr_direct&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
+
+  var bitlyDiv = document.getElementById('bitlyResult');
+  bitlyDiv.textContent = bitlyUrl;
+  bitlyDiv.style.display = 'block';
+  document.getElementById('bitlyCopyBtn').style.display = 'inline-block';
+
+  var directDiv = document.getElementById('directResult');
+  directDiv.textContent = directUrl;
+  directDiv.style.display = 'block';
+  document.getElementById('directCopyBtn').style.display = 'inline-block';
+});
+
+function wireCopyButton(btnId, resultId) {
+  document.getElementById(btnId).addEventListener('click', function() {
+    var text = document.getElementById(resultId).textContent;
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.getElementById(btnId);
+      var original = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(function() { btn.textContent = original; }, 1500);
     });
-    document.getElementById('copyBtn').addEventListener('click', function() {
-      var text = document.getElementById('result').textContent;
-      navigator.clipboard.writeText(text).then(function() {
-        var btn = document.getElementById('copyBtn');
-        var original = btn.textContent;
-        btn.textContent = 'Copied!';
-        setTimeout(function() { btn.textContent = original; }, 1500);
-      });
-    });
-  </script>
+  });
+}
+wireCopyButton('bitlyCopyBtn', 'bitlyResult');
+wireCopyButton('directCopyBtn', 'directResult');
+</script>
 </body>
 </html>
