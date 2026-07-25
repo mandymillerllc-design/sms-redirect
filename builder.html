@@ -20,6 +20,7 @@ th { background: #f7f7f7; }
 .urlCell { word-break: break-all; max-width: 260px; }
 .historyNote { color: #555; font-size: 13px; margin-top: 4px; }
 #clearHistoryBtn { background: #fff0f0; }
+.syncStatus { font-size: 12px; color: #888; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -46,10 +47,11 @@ th { background: #f7f7f7; }
 <p class="note">Use this URL directly in a QR code tool like Xtool Studio. There's no Bitly shortening or click count, but GA4 will still log the pageview and campaign info.</p>
 <div class="resultBox" id="directResult"></div>
 <button class="copyBtn" id="directCopyBtn">Copy Direct URL</button>
+<p class="syncStatus" id="syncStatus"></p>
 
 <h2>Link History</h2>
-<p class="historyNote">This history is saved only in this browser on this device (using local storage), so it won't show up on other computers or if you clear your browser data. It's a convenient backup, not a permanent record.</p>
-<button id="clearHistoryBtn" class="smallBtn">Clear History</button>
+<p class="historyNote">This history is saved in this browser on this device (local backup), and is also sent to a shared Google Sheet log so you can find every link from any computer. Local history won't show up on other devices; the Google Sheet is the persistent record.</p>
+<button id="clearHistoryBtn" class="smallBtn">Clear Local History</button>
 <table id="historyTable">
 <thead>
 <tr><th>Date</th><th>Campaign</th><th>Phone</th><th>Bitly-ready URL</th><th>Direct URL</th></tr>
@@ -61,6 +63,7 @@ th { background: #f7f7f7; }
 <script>
 var baseUrl = window.location.origin + window.location.pathname.replace('builder.html', '');
 var HISTORY_KEY = 'smsLinkHistory';
+var SHEET_LOG_URL = 'https://script.google.com/macros/s/AKfycbwDQQJgTBD26WsWRzRY_qLRTrXTtbgolWq-pft0Mlp0_boJBAuEjr8B6uZIEb76u-QuJQ/exec';
 
 function slugify(text) {
 var slug = text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -131,6 +134,19 @@ saveHistory(list);
 renderHistory();
 }
 
+function logToSheet(entry) {
+var statusEl = document.getElementById('syncStatus');
+statusEl.textContent = 'Saving to log...';
+fetch(SHEET_LOG_URL, {
+method: 'POST',
+body: JSON.stringify(entry)
+}).then(function() {
+statusEl.textContent = 'Saved to shared log.';
+}).catch(function() {
+statusEl.textContent = 'Could not reach shared log (saved locally only).';
+});
+}
+
 document.getElementById('generateBtn').addEventListener('click', function() {
 var phone = document.getElementById('phone').value.trim();
 var message = document.getElementById('message').value.trim();
@@ -151,18 +167,21 @@ directDiv.textContent = directUrl;
 directDiv.style.display = 'block';
 document.getElementById('directCopyBtn').style.display = 'inline-block';
 
-addHistoryEntry({
+var entry = {
 timestamp: Date.now(),
 phone: phone,
 message: message,
 campaign: campaign,
 bitlyUrl: bitlyUrl,
 directUrl: directUrl
-});
+};
+
+addHistoryEntry(entry);
+logToSheet(entry);
 });
 
 document.getElementById('clearHistoryBtn').addEventListener('click', function() {
-if (confirm('Clear all saved link history on this device? This cannot be undone.')) {
+if (confirm('Clear all saved link history on this device? This only clears the local backup, not the shared Google Sheet log. This cannot be undone.')) {
 saveHistory([]);
 renderHistory();
 }
