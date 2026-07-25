@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>SMS Link Builder</title>
+  <style>
+    body { font-family: -apple-system, Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    label { display: block; margin-top: 16px; font-weight: bold; }
+    input, textarea { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; font-size: 14px; }
+    textarea { height: 100px; }
+    button { margin-top: 16px; padding: 10px 20px; font-size: 14px; cursor: pointer; }
+    #result { margin-top: 20px; padding: 12px; background: #f0f0f0; word-break: break-all; display: none; }
+    #copyBtn { margin-top: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <h1>SMS Redirect Link Builder</h1>
+  <p>Fill in the phone number and message below, then click Generate. Copy the resulting URL and paste it into Bitly as the destination URL to create your short link and QR code.</p>
+
+  <label for="phone">Phone number (with country code, e.g. +12394040821)</label>
+  <input type="text" id="phone" placeholder="+12394040821">
+
+  <label for="message">Message</label>
+  <textarea id="message" placeholder="Hi [Name], I'm interested in..."></textarea>
+
+  <button id="generateBtn">Generate URL</button>
+
+  <div id="result"></div>
+  <button id="copyBtn">Copy URL</button>
+
+  <script>
+    var baseUrl = window.location.origin + window.location.pathname.replace('builder.html', '');
+    document.getElementById('generateBtn').addEventListener('click', function() {
+      var phone = document.getElementById('phone').value.trim();
+      var message = document.getElementById('message').value.trim();
+      var url = baseUrl + '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(message);
+      var resultDiv = document.getElementById('result');
+      resultDiv.textContent = url;
+      resultDiv.style.display = 'block';
+      document.getElementById('copyBtn').style.display = 'inline-block';
+    });
+    document.getElementById('copyBtn').addEventListener('click', function() {
+      var text = document.getElementById('result').textContent;
+      navigator.clipboard.writeText(text).then(function() {
+        var btn = document.getElementById('copyBtn');
+        var original = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = original; }, 1500);
+      });
+    });
+  </script>
+</body>
+</html>
