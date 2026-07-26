@@ -25,13 +25,13 @@ th { background: #f7f7f7; }
 </head>
 <body>
 <h1>SMS Redirect Link Builder</h1>
-<p>Fill in the details below, then click Generate. You'll get two versions of the link: one to paste into Bitly, and one you can use directly in a QR code (e.g. Xtool Studio) that skips Bitly but is still tracked in Google Analytics.</p>
+<p>Fill in the details below, then click Generate. You'll get three versions of the link: one to paste into Bitly, one you can use directly in a QR code (e.g. Xtool Studio) that skips Bitly but is still tracked in Google Analytics, and an automatic short.io short link.</p>
 
 <label for="phone">Phone number (with country code, e.g. +12394040821)</label>
 <input type="text" id="phone" placeholder="+12394040821" value="+12394040821">
 
 <label for="message">Message</label>
-<textarea id="message" placeholder="Hi [Name], I'm interested in...">Hi Mandy, I'm interested in taking  home from Marina Joe's ($). Can you give me a call? In the meantime, I'll check out your other work at https://www.CarpeAmorem.com.</textarea>
+<textarea id="message" placeholder="Hi [Name], I'm interested in...">Hi Mandy, I'm interested in taking home from Marina Joe's ($). Can you give me a call? In the meantime, I'll check out your other work at https://www.CarpeAmorem.com.</textarea>
 
 <label for="campaign">Listing / Campaign name (for tracking, e.g. tito-turtle)</label>
 <input type="text" id="campaign" placeholder="tito-turtle">
@@ -44,9 +44,14 @@ th { background: #f7f7f7; }
 <button class="copyBtn" id="bitlyCopyBtn">Copy Bitly URL</button>
 
 <h2>Option B: Direct QR code (skip Bitly)</h2>
-<p class="note">Use this URL directly in a QR code tool like Xtool Studio. There's no Bitly shortening or click count, but GA4 will still log the pageview and campaign info.</p>
+<p class="note">Use this URL directly in a QR code tool like Xtool Studio. There's no shortening or click count, but GA4 will still log the pageview and campaign info.</p>
 <div class="resultBox" id="directResult"></div>
 <button class="copyBtn" id="directCopyBtn">Copy Direct URL</button>
+
+<h2>Option C: Automatic short.io link</h2>
+<p class="note">This is generated automatically for you via short.io (no need to paste into Bitly). Clicks are tracked in your short.io dashboard, and GA4 will still log the pageview and campaign info.</p>
+<div class="resultBox" id="shortResult"></div>
+<button class="copyBtn" id="shortCopyBtn">Copy Short Link</button>
 <p class="syncStatus" id="syncStatus"></p>
 
 <h2>Link History</h2>
@@ -54,7 +59,7 @@ th { background: #f7f7f7; }
 <button id="clearHistoryBtn" class="smallBtn">Clear Local History</button>
 <table id="historyTable">
 <thead>
-<tr><th>Date</th><th>Campaign</th><th>Phone</th><th>Bitly-ready URL</th><th>Direct URL</th></tr>
+<tr><th>Date</th><th>Campaign</th><th>Phone</th><th>Bitly-ready URL</th><th>Direct URL</th><th>Short URL</th></tr>
 </thead>
 <tbody id="historyBody"></tbody>
 </table>
@@ -120,6 +125,11 @@ directTd.className = 'urlCell';
 directTd.textContent = entry.directUrl;
 tr.appendChild(directTd);
 
+var shortTd = document.createElement('td');
+shortTd.className = 'urlCell';
+shortTd.textContent = entry.shortUrl || '';
+tr.appendChild(shortTd);
+
 body.appendChild(tr);
 });
 }
@@ -147,6 +157,18 @@ statusEl.textContent = 'Could not reach shared log (saved locally only).';
 });
 }
 
+function createShortLink(originalUrl) {
+return fetch(SHEET_LOG_URL, {
+method: 'POST',
+body: JSON.stringify({ action: 'createShortLink', originalUrl: originalUrl })
+}).then(function(res) { return res.json(); })
+.then(function(data) {
+return (data && data.status === 'ok') ? data.shortUrl : '';
+}).catch(function() {
+return '';
+});
+}
+
 document.getElementById('generateBtn').addEventListener('click', function() {
 var phone = document.getElementById('phone').value.trim();
 var message = document.getElementById('message').value.trim();
@@ -156,6 +178,7 @@ var core = '?to=' + encodeURIComponent(phone) + '&body=' + encodeURIComponent(me
 
 var bitlyUrl = baseUrl + core + '&utm_source=bitly&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
 var directUrl = baseUrl + core + '&utm_source=qr_direct&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
+var shortSourceUrl = baseUrl + core + '&utm_source=shortio&utm_medium=qr_code&utm_campaign=' + encodeURIComponent(campaign);
 
 var bitlyDiv = document.getElementById('bitlyResult');
 bitlyDiv.textContent = bitlyUrl;
@@ -167,17 +190,36 @@ directDiv.textContent = directUrl;
 directDiv.style.display = 'block';
 document.getElementById('directCopyBtn').style.display = 'inline-block';
 
+var shortDiv = document.getElementById('shortResult');
+var shortCopyBtn = document.getElementById('shortCopyBtn');
+shortDiv.style.display = 'none';
+shortCopyBtn.style.display = 'none';
+var statusEl = document.getElementById('syncStatus');
+statusEl.textContent = 'Creating short.io link...';
+
+createShortLink(shortSourceUrl).then(function(shortUrl) {
+if (shortUrl) {
+shortDiv.textContent = shortUrl;
+shortDiv.style.display = 'block';
+shortCopyBtn.style.display = 'inline-block';
+} else {
+shortDiv.textContent = 'Could not create a short.io link. The other links above still work.';
+shortDiv.style.display = 'block';
+}
+
 var entry = {
 timestamp: Date.now(),
 phone: phone,
 message: message,
 campaign: campaign,
 bitlyUrl: bitlyUrl,
-directUrl: directUrl
+directUrl: directUrl,
+shortUrl: shortUrl || ''
 };
 
 addHistoryEntry(entry);
 logToSheet(entry);
+});
 });
 
 document.getElementById('clearHistoryBtn').addEventListener('click', function() {
@@ -200,6 +242,7 @@ setTimeout(function() { btn.textContent = original; }, 1500);
 }
 wireCopyButton('bitlyCopyBtn', 'bitlyResult');
 wireCopyButton('directCopyBtn', 'directResult');
+wireCopyButton('shortCopyBtn', 'shortResult');
 
 renderHistory();
 </script>
